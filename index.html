@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sticky Candy Catch / 粘粘手抓糖果</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', cursive, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            position: relative;
+            touch-action: none;
+            user-select: none;
+        }
+
+        /* Floating candy background decorations */
+        .bg-candy {
+            position: absolute;
+            opacity: 0.1;
+            pointer-events: none;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(180deg); }
+        }
+
+        /* Main container */
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Canvas */
+        #game-canvas {
+            display: none;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            cursor: none;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .title {
+            font-size: 3em;
+            color: #fff;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+
+        .subtitle {
+            font-size: 2em;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
+        }
+
+        .instruction {
+            font-size: 1.2em;
+            color: #fff;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 20px 60px;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 10px 30px;
+            font-size: 1.2em;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #hud.active {
+            display: flex;
+        }
+
+        .hud-item {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 50%;
+            transform: translateX(50%);
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            pointer-events: all;
+            transition: transform 0.2s;
+            z-index: 101;
+        }
+
+        #settings-btn:hover {
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-title {
+            font-size: 2em;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .setting-label {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .setting-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .option-btn {
+            padding: 10px 20px;
+            font-size: 1em;
+            border: 2px solid #667eea;
+            background: #fff;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn.active {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .option-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Result screen */
+        .result-score {
+            font-size: 4em;
+            color: #ffd700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+            margin: 20px 0;
+        }
+
+        .result-text {
+            font-size: 2em;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+
+        .best-score {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin-bottom: 30px;
+        }
+
+        /* Encouragement text */
+        .encouragement {
+            position: absolute;
+            font-size: 2em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            animation: encourage 1s ease-out forwards;
+            z-index: 200;
+        }
+
+        @keyframes encourage {
+            0% {
+                transform: scale(0.5) translateY(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.5) translateY(-50px);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .title { font-size: 2em; }
+            .subtitle { font-size: 1.5em; }
+            .instruction { font-size: 1em; }
+            .btn { padding: 15px 40px; font-size: 1.4em; }
+            .hud-item { font-size: 1.2em; padding: 10px 20px; }
+            .result-score { font-size: 3em; }
+            .result-text { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background decorations -->
+    <div class="bg-candy" style="top: 10%; left: 10%; font-size: 4em;">🍬</div>
+    <div class="bg-candy" style="top: 20%; right: 15%; font-size: 3em; animation-delay: -5s;">🍭</div>
+    <div class="bg-candy" style="bottom: 15%; left: 20%; font-size: 3.5em; animation-delay: -10s;">🍫</div>
+    <div class="bg-candy" style="bottom: 25%; right: 10%; font-size: 4em; animation-delay: -15s;">🍰</div>
+
+    <div id="game-container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="title">Sticky Candy Catch</div>
+            <div class="subtitle">粘粘手抓糖果</div>
+            <div class="instruction">
+                <span class="text-instruction">Drag the sticky hand to catch candies!</span><br>
+                <span class="text-instruction-cn">拖动粘粘手抓糖果！</span>
+            </div>
+            <button class="btn" onclick="game.startGame()">
+                <span class="text-start">Start</span> / <span class="text-start-cn">开始</span>
+            </button>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-item">
+                <span class="text-score">Score</span>/<span class="text-score-cn">得分</span>: <span id="score-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="text-time">Time</span>/<span class="text-time-cn">时间</span>: <span id="time-value">45</span>s
+            </div>
+        </div>
+
+        <!-- Settings Button -->
+        <button id="settings-btn" onclick="game.openSettings()" style="display: none;">⚙️</button>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen">
+            <div class="result-text">
+                <span class="text-result">You got</span>
+                <span class="text-result-cn">你抓到了</span>
+            </div>
+            <div class="result-score"><span id="final-score">0</span></div>
+            <div class="result-text">
+                <span class="text-candies">candies!</span>
+                <span class="text-candies-cn">颗糖果！</span>
+            </div>
+            <div class="best-score">
+                <span class="text-best">Best</span>/<span class="text-best-cn">最高</span>: <span id="best-score">0</span>
+            </div>
+            <button class="btn" onclick="game.startGame()">
+                <span class="text-again">Play Again</span> / <span class="text-again-cn">再来一局</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">
+                <span class="text-settings">Settings</span> / <span class="text-settings-cn">设置</span>
+            </div>
+            
+            <div class="setting-group">
+                <div class="setting-label">
+                    <span class="text-difficulty">Difficulty</span> / <span class="text-difficulty-cn">难度</span>
+                </div>
+                <div class="setting-options">
+                    <button class="option-btn active" data-difficulty="easy" onclick="game.setDifficulty('easy')">
+                        <span class="text-easy">Easy</span>/<span class="text-easy-cn">简单</span>
+                    </button>
+                    <button class="option-btn" data-difficulty="normal" onclick="game.setDifficulty('normal')">
+                        <span class="text-normal">Normal</span>/<span class="text-normal-cn">普通</span>
+                    </button>
+                    <button class="option-btn" data-difficulty="hard" onclick="game.setDifficulty('hard')">
+                        <span class="text-hard">Hard</span>/<span class="text-hard-cn">困难</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <div class="setting-label">
+                    <span class="text-sound">Sound</span> / <span class="text-sound-cn">音效</span>
+                </div>
+                <div class="setting-options">
+                    <button class="option-btn active" data-sound="on" onclick="game.setSound(true)">
+                        <span class="text-on">On</span>/<span class="text-on-cn">开</span>
+                    </button>
+                    <button class="option-btn" data-sound="off" onclick="game.setSound(false)">
+                        <span class="text-off">Off</span>/<span class="text-off-cn">关</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <div class="setting-label">
+                    <span class="text-language">Language</span> / <span class="text-language-cn">语言</span>
+                </div>
+                <div class="setting-options">
+                    <button class="option-btn active" data-language="bilingual" onclick="game.setLanguage('bilingual')">
+                        <span class="text-bilingual">Bilingual</span>/<span class="text-bilingual-cn">双语</span>
+                    </button>
+                    <button class="option-btn" data-language="en" onclick="game.setLanguage('en')">English</button>
+                    <button class="option-btn" data-language="cn" onclick="game.setLanguage('cn')">中文</button>
+                </div>
+            </div>
+
+            <button class="btn btn-small" onclick="game.closeSettings()">
+                <span class="text-close">Close</span> / <span class="text-close-cn">关闭</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game configuration
+        const game = {
+            canvas: null,
+            ctx: null,
+            width: 0,
+            height: 0,
+            state: 'start', // start, playing, result
+            score: 0,
+            timeLeft: 45,
+            bestScore: 0,
+            lastCatchTime: 0,
+            comboCount: 0,
+            
+            // Settings
+            difficulty: 'easy',
+            soundEnabled: true,
+            language: 'bilingual',
+            
+            // Game objects
+            hand: null,
+            candies: [],
+            particles: [],
+            
+            // Audio context
+            audioContext: null,
+            
+            // Difficulty settings
+            difficultySettings: {
+                easy: { candyCount: 3, candySize: 40, speed: 1.5 },
+                normal: { candyCount: 5, candySize: 30, speed: 2.5 },
+                hard: { candyCount: 7, candySize: 25, speed: 3.5 }
+            },
+            
+            // Encouragement texts
+            encouragements: [
+                { en: 'Nice!', cn: '真棒！' },
+                { en: 'Great!', cn: '太好了！' },
+                { en: 'Awesome!', cn: '超厉害！' },
+                { en: 'Sweet!', cn: '好甜呀！' },
+                { en: 'Candy Power!', cn: '糖果能量！' }
+            ],
+            
+            init() {
+                this.canvas = document.getElementById('game-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Load best score
+                this.bestScore = parseInt(localStorage.getItem('bestScore') || '0');
+                document.getElementById('best-score').textContent = this.bestScore;
+                
+                // Setup canvas size
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                
+                // Setup input
+                this.setupInput();
+                
+                // Initialize audio
+                this.initAudio();
+                
+                // Update language display
+                this.updateLanguageDisplay();
+            },
+            
+            resizeCanvas() {
+                const maxWidth = Math.min(window.innerWidth - 40, 1200);
+                const maxHeight = Math.min(window.innerHeight - 40, 800);
+                const aspectRatio = 4 / 3;
+                
+                if (maxWidth / maxHeight > aspectRatio) {
+                    this.height = maxHeight;
+                    this.width = maxHeight * aspectRatio;
+                } else {
+                    this.width = maxWidth;
+                    this.height = maxWidth / aspectRatio;
+                }
+                
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+            },
+            
+            setupInput() {
+                let isDragging = false;
+                
+                const getPos = (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                    return {
+                        x: (clientX - rect.left) * (this.width / rect.width),
+                        y: (clientY - rect.top) * (this.height / rect.height)
+                    };
+                };
+                
+                const start = (e) => {
+                    if (this.state !== 'playing') return;
+                    e.preventDefault();
+                    isDragging = true;
+                    const pos = getPos(e);
+                    this.hand.targetX = pos.x;
+                    this.hand.targetY = pos.y;
+                };
+                
+                const move = (e) => {
+                    if (!isDragging || this.state !== 'playing') return;
+                    e.preventDefault();
+                    const pos = getPos(e);
+                    this.hand.targetX = pos.x;
+                    this.hand.targetY = pos.y;
+                };
+                
+                const end = (e) => {
+                    isDragging = false;
+                };
+                
+                this.canvas.addEventListener('pointerdown', start);
+                this.canvas.addEventListener('pointermove', move);
+                this.canvas.addEventListener('pointerup', end);
+                this.canvas.addEventListener('pointercancel', end);
+                
+                // Prevent context menu
+                this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+            },
+            
+            initAudio() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio API not supported');
+                }
+            },
+            
+            playPopSound() {
+                if (!this.soundEnabled || !this.audioContext) return;
+                
+                try {
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(800, this.audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + 0.1);
+                    
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.1);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + 0.1);
+                } catch (e) {
+                    console.warn('Audio playback failed');
+                }
+            },
+            
+            playCheerSound() {
+                if (!this.soundEnabled || !this.audioContext) return;
+                
+                try {
+                    const notes = [523.25, 659.25, 783.99]; // C, E, G
+                    notes.forEach((freq, i) => {
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        
+                        oscillator.frequency.setValueAtTime(freq, this.audioContext.currentTime + i * 0.1);
+                        gainNode.gain.setValueAtTime(0.2, this.audioContext.currentTime + i * 0.1);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + i * 0.1 + 0.2);
+                        
+                        oscillator.start(this.audioContext.currentTime + i * 0.1);
+                        oscillator.stop(this.audioContext.currentTime + i * 0.1 + 0.2);
+                    });
+                } catch (e) {
+                    console.warn('Audio playback failed');
+                }
+            },
+            
+            startGame() {
+                this.state = 'playing';
+                this.score = 0;
+                this.timeLeft = 45;
+                this.comboCount = 0;
+                this.lastCatchTime = 0;
+                this.candies = [];
+                this.particles = [];
+                
+                // Show canvas and HUD
+                document.getElementById('start-screen').classList.remove('active');
+                document.getElementById('result-screen').classList.remove('active');
+                this.canvas.style.display = 'block';
+                document.getElementById('hud').classList.add('active');
+                document.getElementById('settings-btn').style.display = 'block';
+                
+                // Recalculate canvas size after showing it
+                this.resizeCanvas();
+                
+                // Initialize hand
+                this.hand = {
+                    x: this.width / 2,
+                    y: this.height / 2,
+                    targetX: this.width / 2,
+                    targetY: this.height / 2,
+                    radius: 30
+                };
+                
+                // Create candies
+                const settings = this.difficultySettings[this.difficulty];
+                for (let i = 0; i < settings.candyCount; i++) {
+                    this.createCandy();
+                }
+
+                // Start game loop (first timestamp comes from rAF)
+                this.lastTime = performance.now();
+                requestAnimationFrame((time) => this.gameLoop(time));
+                
+                // Start timer
+                this.startTimer();
+            },
+            
+            createCandy() {
+                const settings = this.difficultySettings[this.difficulty];
+                const types = ['wrapped', 'lollipop', 'gummy'];
+                const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#6c5ce7', '#fd79a8'];
+
+                if (!this.width || !this.height || this.width <= 0 || this.height <= 0) {
+                    return;
+                }
+
+                const maxX = Math.max(1, this.width - settings.candySize * 2);
+                const maxY = Math.max(1, this.height - settings.candySize * 2);
+
+                const candy = {
+                    x: Math.random() * maxX + settings.candySize,
+                    y: Math.random() * maxY + settings.candySize,
+                    vx: (Math.random() - 0.5) * settings.speed,
+                    vy: (Math.random() - 0.5) * settings.speed,
+                    radius: settings.candySize / 2,
+                    type: types[Math.floor(Math.random() * types.length)],
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.05
+                };
+
+                this.candies.push(candy);
+            },
+            
+            startTimer() {
+                const timerInterval = setInterval(() => {
+                    if (this.state !== 'playing') {
+                        clearInterval(timerInterval);
+                        return;
+                    }
+                    
+                    this.timeLeft--;
+                    document.getElementById('time-value').textContent = this.timeLeft;
+                    
+                    if (this.timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        this.endGame();
+                    }
+                }, 1000);
+            },
+            
+            endGame() {
+                this.state = 'result';
+                this.canvas.style.display = 'none';
+                document.getElementById('hud').classList.remove('active');
+                document.getElementById('settings-btn').style.display = 'none';
+                
+                // Update best score
+                if (this.score > this.bestScore) {
+                    this.bestScore = this.score;
+                    localStorage.setItem('bestScore', this.bestScore);
+                }
+                
+                document.getElementById('final-score').textContent = this.score;
+                document.getElementById('best-score').textContent = this.bestScore;
+                document.getElementById('result-screen').classList.add('active');
+                
+                this.playCheerSound();
+            },
+            
+            gameLoop(currentTime) {
+                if (this.state !== 'playing') return;
+
+                if (typeof currentTime !== 'number' || Number.isNaN(currentTime)) {
+                    currentTime = performance.now();
+                }
+                
+                const deltaTime = (currentTime - this.lastTime) / 16.67; // Normalize to 60fps
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.draw();
+                
+                requestAnimationFrame((time) => this.gameLoop(time));
+            },
+            
+            update(deltaTime) {
+                // Update hand position with smooth following
+                const easing = 0.2;
+                this.hand.x += (this.hand.targetX - this.hand.x) * easing;
+                this.hand.y += (this.hand.targetY - this.hand.y) * easing;
+                
+                // Update candies
+                const settings = this.difficultySettings[this.difficulty];
+                this.candies.forEach(candy => {
+                    candy.x += candy.vx * deltaTime;
+                    candy.y += candy.vy * deltaTime;
+                    candy.rotation += candy.rotationSpeed * deltaTime;
+                    
+                    // Bounce off walls
+                    if (candy.x - candy.radius < 0 || candy.x + candy.radius > this.width) {
+                        candy.vx *= -1;
+                        candy.x = Math.max(candy.radius, Math.min(this.width - candy.radius, candy.x));
+                    }
+                    if (candy.y - candy.radius < 0 || candy.y + candy.radius > this.height) {
+                        candy.vy *= -1;
+                        candy.y = Math.max(candy.radius, Math.min(this.height - candy.radius, candy.y));
+                    }
+                });
+                
+                // Check collisions
+                for (let i = this.candies.length - 1; i >= 0; i--) {
+                    const candy = this.candies[i];
+                    const dx = candy.x - this.hand.x;
+                    const dy = candy.y - this.hand.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < candy.radius + this.hand.radius) {
+                        // Caught!
+                        this.score++;
+                        document.getElementById('score-value').textContent = this.score;
+                        
+                        // Check combo
+                        const now = Date.now();
+                        if (now - this.lastCatchTime < 2000) {
+                            this.comboCount++;
+                            if (this.comboCount >= 3) {
+                                this.score++;
+                                this.showEncouragement(candy.x, candy.y, true);
+                            }
+                        } else {
+                            this.comboCount = 1;
+                        }
+                        this.lastCatchTime = now;
+                        
+                        // Create particles
+                        this.createParticles(candy.x, candy.y, candy.color);
+                        
+                        // Show encouragement
+                        if (this.comboCount < 3) {
+                            this.showEncouragement(candy.x, candy.y, false);
+                        }
+                        
+                        // Play sound
+                        this.playPopSound();
+                        
+                        // Remove candy and create new one
+                        this.candies.splice(i, 1);
+                        this.createCandy();
+                    }
+                }
+                
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx * deltaTime;
+                    p.y += p.vy * deltaTime;
+                    p.life -= deltaTime;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            },
+            
+            createParticles(x, y, color) {
+                for (let i = 0; i < 15; i++) {
+                    const angle = (Math.PI * 2 * i) / 15;
+                    const speed = 2 + Math.random() * 3;
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        color: color,
+                        life: 30,
+                        maxLife: 30
+                    });
+                }
+            },
+            
+            showEncouragement(x, y, isCombo) {
+                const div = document.createElement('div');
+                div.className = 'encouragement';
+                div.style.left = x + 'px';
+                div.style.top = y + 'px';
+                
+                if (isCombo) {
+                    const text = this.language === 'en' ? `Combo x${this.comboCount}!` :
+                                 this.language === 'cn' ? `连击x${this.comboCount}！` :
+                                 `Combo x${this.comboCount}! / 连击x${this.comboCount}！`;
+                    div.textContent = text;
+                } else {
+                    const enc = this.encouragements[Math.floor(Math.random() * this.encouragements.length)];
+                    const text = this.language === 'en' ? enc.en :
+                                 this.language === 'cn' ? enc.cn :
+                                 `${enc.en} / ${enc.cn}`;
+                    div.textContent = text;
+                }
+                
+                document.body.appendChild(div);
+                setTimeout(() => div.remove(), 1000);
+            },
+            
+            draw() {
+                // Clear canvas
+                this.ctx.clearRect(0, 0, this.width, this.height);
+
+                // Draw gentle in-canvas background so gameplay is always visible
+                const grad = this.ctx.createLinearGradient(0, 0, this.width, this.height);
+                grad.addColorStop(0, 'rgba(156, 184, 255, 0.22)');
+                grad.addColorStop(1, 'rgba(255, 186, 244, 0.22)');
+                this.ctx.fillStyle = grad;
+                this.ctx.fillRect(0, 0, this.width, this.height);
+
+                this.ctx.globalAlpha = 1;
+                
+                // Draw particles
+                this.particles.forEach(p => {
+                    const alpha = p.life / p.maxLife;
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    this.ctx.fill();
+                });
+                this.ctx.globalAlpha = 1;
+
+                // Draw candies
+                this.candies.forEach((candy) => {
+                    this.ctx.save();
+                    this.ctx.globalAlpha = 1;
+                    this.ctx.translate(candy.x, candy.y);
+                    this.ctx.rotate(candy.rotation);
+                    
+                    if (candy.type === 'wrapped') {
+                        this.drawWrappedCandy(candy);
+                    } else if (candy.type === 'lollipop') {
+                        this.drawLollipop(candy);
+                    } else {
+                        this.drawGummy(candy);
+                    }
+                    
+                    this.ctx.restore();
+                });
+                
+                // Draw sticky hand
+                this.drawStickyHand();
+            },
+            
+            drawWrappedCandy(candy) {
+                const r = candy.radius;
+                
+                // Main body
+                this.ctx.fillStyle = candy.color;
+                this.ctx.beginPath();
+                this.ctx.ellipse(0, 0, r * 0.8, r * 0.6, 0, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Outline for visibility
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                // Wrapper ends
+                this.ctx.fillStyle = this.lightenColor(candy.color);
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(-r * 0.8, -r * 0.3);
+                this.ctx.lineTo(-r * 1.2, -r * 0.5);
+                this.ctx.lineTo(-r * 1.2, r * 0.5);
+                this.ctx.lineTo(-r * 0.8, r * 0.3);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(r * 0.8, -r * 0.3);
+                this.ctx.lineTo(r * 1.2, -r * 0.5);
+                this.ctx.lineTo(r * 1.2, r * 0.5);
+                this.ctx.lineTo(r * 0.8, r * 0.3);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                // Stripes
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                this.ctx.lineWidth = 2;
+                for (let i = -2; i <= 2; i++) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i * r * 0.3, -r * 0.6);
+                    this.ctx.lineTo(i * r * 0.3, r * 0.6);
+                    this.ctx.stroke();
+                }
+            },
+            
+            drawLollipop(candy) {
+                const r = candy.radius;
+                
+                // Stick
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, r * 0.5);
+                this.ctx.lineTo(0, r * 1.5);
+                this.ctx.stroke();
+                
+                // Candy circle
+                this.ctx.fillStyle = candy.color;
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // White outline
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                
+                // Spiral
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                this.ctx.lineWidth = 3;
+                this.ctx.beginPath();
+                for (let a = 0; a < Math.PI * 4; a += 0.1) {
+                    const x = Math.cos(a) * (a / (Math.PI * 4)) * r * 0.6;
+                    const y = Math.sin(a) * (a / (Math.PI * 4)) * r * 0.6;
+                    if (a === 0) this.ctx.moveTo(x, y);
+                    else this.ctx.lineTo(x, y);
+                }
+                this.ctx.stroke();
+            },
+            
+            drawGummy(candy) {
+                const r = candy.radius;
+                
+                // Draw gummy bear shape
+                this.ctx.fillStyle = candy.color;
+                
+                // Body
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Head
+                this.ctx.beginPath();
+                this.ctx.arc(0, -r * 0.45, r * 0.42, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Left arm
+                this.ctx.beginPath();
+                this.ctx.arc(-r * 0.5, 0, r * 0.28, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Right arm
+                this.ctx.beginPath();
+                this.ctx.arc(r * 0.5, 0, r * 0.28, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Left leg
+                this.ctx.beginPath();
+                this.ctx.arc(-r * 0.25, r * 0.5, r * 0.22, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Right leg
+                this.ctx.beginPath();
+                this.ctx.arc(r * 0.25, r * 0.5, r * 0.22, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // White outline
+                this.ctx.strokeStyle = '#fff';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Shine
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                this.ctx.beginPath();
+                this.ctx.arc(-r * 0.15, -r * 0.3, r * 0.15, 0, Math.PI * 2);
+                this.ctx.fill();
+            },
+            
+            drawStickyHand() {
+                const hand = this.hand;
+                
+                // Draw stretchy arm (line from center to hand)
+                const centerX = this.width / 2;
+                const centerY = this.height;
+                
+                this.ctx.strokeStyle = '#ffb6c1';
+                this.ctx.lineWidth = 8;
+                this.ctx.lineCap = 'round';
+                
+                // Draw wavy line
+                this.ctx.beginPath();
+                this.ctx.moveTo(centerX, centerY);
+                
+                const dx = hand.x - centerX;
+                const dy = hand.y - centerY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const segments = 10;
+                
+                for (let i = 1; i <= segments; i++) {
+                    const t = i / segments;
+                    const x = centerX + dx * t;
+                    const y = centerY + dy * t;
+                    const wave = Math.sin(t * Math.PI * 3) * 10;
+                    const perpX = -dy / distance * wave;
+                    const perpY = dx / distance * wave;
+                    this.ctx.lineTo(x + perpX, y + perpY);
+                }
+                
+                this.ctx.stroke();
+                
+                // Draw hand circle
+                this.ctx.fillStyle = '#ffd1dc';
+                this.ctx.strokeStyle = '#ff69b4';
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.arc(hand.x, hand.y, hand.radius, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.stroke();
+                
+                // Draw fingers (simple lines)
+                this.ctx.strokeStyle = '#ff69b4';
+                this.ctx.lineWidth = 3;
+                for (let i = 0; i < 5; i++) {
+                    const angle = (Math.PI / 3) * (i / 4) - Math.PI / 6;
+                    const x1 = hand.x + Math.cos(angle) * hand.radius * 0.5;
+                    const y1 = hand.y + Math.sin(angle) * hand.radius * 0.5;
+                    const x2 = hand.x + Math.cos(angle) * hand.radius;
+                    const y2 = hand.y + Math.sin(angle) * hand.radius;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x1, y1);
+                    this.ctx.lineTo(x2, y2);
+                    this.ctx.stroke();
+                }
+                
+                // Draw palm highlight
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                this.ctx.beginPath();
+                this.ctx.arc(hand.x - hand.radius * 0.2, hand.y - hand.radius * 0.2, hand.radius * 0.4, 0, Math.PI * 2);
+                this.ctx.fill();
+            },
+            
+            lightenColor(color) {
+                const r = parseInt(color.slice(1, 3), 16);
+                const g = parseInt(color.slice(3, 5), 16);
+                const b = parseInt(color.slice(5, 7), 16);
+                const nr = Math.min(255, r + 40);
+                const ng = Math.min(255, g + 40);
+                const nb = Math.min(255, b + 40);
+                return `rgb(${nr}, ${ng}, ${nb})`;
+            },
+            
+            openSettings() {
+                document.getElementById('settings-modal').classList.add('active');
+            },
+            
+            closeSettings() {
+                document.getElementById('settings-modal').classList.remove('active');
+            },
+            
+            setDifficulty(level) {
+                this.difficulty = level;
+                document.querySelectorAll('[data-difficulty]').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.difficulty === level);
+                });
+            },
+            
+            setSound(enabled) {
+                this.soundEnabled = enabled;
+                document.querySelectorAll('[data-sound]').forEach(btn => {
+                    btn.classList.toggle('active', (btn.dataset.sound === 'on') === enabled);
+                });
+            },
+            
+            setLanguage(lang) {
+                this.language = lang;
+                document.querySelectorAll('[data-language]').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.language === lang);
+                });
+                this.updateLanguageDisplay();
+            },
+            
+            updateLanguageDisplay() {
+                const elements = document.querySelectorAll('[class*="text-"]');
+                elements.forEach(el => {
+                    const isChinese = el.className.includes('-cn');
+                    
+                    if (this.language === 'bilingual') {
+                        el.style.display = '';
+                    } else if (this.language === 'en') {
+                        el.style.display = isChinese ? 'none' : '';
+                    } else if (this.language === 'cn') {
+                        el.style.display = isChinese ? '' : 'none';
+                    }
+                });
+                
+                // Handle separators
+                const separators = document.querySelectorAll('.btn, .hud-item, .result-text, .best-score, .modal-title');
+                separators.forEach(el => {
+                    if (this.language !== 'bilingual') {
+                        el.innerHTML = el.innerHTML.replace(/\s*\/\s*/g, '');
+                    }
+                });
+            }
+        };
+        
+        // Initialize game when page loads
+        window.addEventListener('load', () => {
+            game.init();
+        });
+    </script>
+</body>
+</html>
